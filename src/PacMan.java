@@ -10,9 +10,6 @@ import java.util.Random;
 
 public class PacMan extends JPanel implements ActionListener, KeyListener {
 
-    private final char[] directions = {'U', 'D', 'L', 'R'};
-    private final Random random = new Random();
-
     public class Block{
         int x;
         int y;
@@ -75,6 +72,12 @@ public class PacMan extends JPanel implements ActionListener, KeyListener {
             }
         }
 
+        void reset(){
+            this.x = this.startX;
+            this.y = this.startY;
+            updateDirection(direction);
+        }
+
     }
     private final int rowCount = 21;
     private final int colCount = 19;
@@ -99,6 +102,11 @@ public class PacMan extends JPanel implements ActionListener, KeyListener {
     Block pacMan;
 
     Timer gameLoop;
+    private final char[] directions = {'U', 'D', 'L', 'R'};
+    private final Random random = new Random();
+    int score = 0;
+    int lives = 3;
+    boolean gameOver = false;
 
 
     PacMan(){
@@ -201,9 +209,18 @@ public class PacMan extends JPanel implements ActionListener, KeyListener {
         for(Block ghost : ghosts){
             g.drawImage(ghost.image,ghost.x, ghost.y, ghost.width, ghost.height,null);
         }
+
         g.setColor(Color.WHITE);
+
         for(Block food : foods){
             g.fillRect(food.x, food.y, food.width, food.height);
+        }
+        //score
+        g.setFont(new Font("Arial", Font.PLAIN, 18));
+        if(gameOver){
+            g.drawString("Game Over"+ score, tileSize/2, tileSize/2);
+        }else{
+            g.drawString("x"+ lives +"Score: "+ score, tileSize/2, tileSize/2);
         }
     }
 
@@ -220,6 +237,14 @@ public class PacMan extends JPanel implements ActionListener, KeyListener {
             }
         }
         for (Block ghost : ghosts) {
+            if(collision(pacMan, ghost)){
+                lives--;
+                if(lives == 0){
+                    gameOver = true;
+                    return;
+                }
+                resetPositions();
+            }
             if(ghost.y == tileSize*9 && ghost.direction != 'U' && ghost.direction != 'D'){
                 ghost.updateDirection('U');
             }
@@ -235,10 +260,33 @@ public class PacMan extends JPanel implements ActionListener, KeyListener {
                 }
             }
         }
+
+        Block foodEaten = null;
+        for(Block f : foods){
+            if(collision(pacMan, f)){
+                foodEaten = f;
+                score += 10;
+                break;
+            }
+        }
+        foods.remove(foodEaten);
     }
 
     public boolean collision(Block a, Block b){
         return a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y;
+    }
+
+    public void resetPositions(){
+        pacMan.reset();
+        pacMan.velocityX = 0;
+        pacMan.velocityY = 0;
+
+        for(Block ghost : ghosts){
+            ghost.reset();
+
+            char newDirection = directions[random.nextInt(4)];
+            ghost.updateDirection(newDirection);
+        }
     }
 
     @Override

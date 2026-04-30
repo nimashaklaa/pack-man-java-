@@ -218,9 +218,9 @@ public class PacMan extends JPanel implements ActionListener, KeyListener {
         //score
         g.setFont(new Font("Arial", Font.PLAIN, 18));
         if(gameOver){
-            g.drawString("Game Over"+ score, tileSize/2, tileSize/2);
+            g.drawString("Game Over: "+ score, tileSize/2, tileSize/2);
         }else{
-            g.drawString("x"+ lives +"Score: "+ score, tileSize/2, tileSize/2);
+            g.drawString("x "+ lives +"Score: "+ score, tileSize/2, tileSize/2);
         }
     }
 
@@ -293,6 +293,10 @@ public class PacMan extends JPanel implements ActionListener, KeyListener {
     public void actionPerformed(ActionEvent e) {
         move();
         repaint();
+
+        if(gameOver){
+            gameLoop.stop();
+        }
     }
 
     @Override

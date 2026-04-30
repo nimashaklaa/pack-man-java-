@@ -6,10 +6,14 @@ import java.awt.event.KeyEvent;
 import java.awt.event.KeyListener;
 import java.util.HashSet;
 import java.util.Objects;
+import java.util.Random;
 
 public class PacMan extends JPanel implements ActionListener, KeyListener {
 
-    class Block{
+    private final char[] directions = {'U', 'D', 'L', 'R'};
+    private final Random random = new Random();
+
+    public class Block{
         int x;
         int y;
         int width;
@@ -21,6 +25,7 @@ public class PacMan extends JPanel implements ActionListener, KeyListener {
         char direction = 'U';
         int velocityX = 0;
         int velocityY = 0;
+
 
         Block(int x, int y, int width, int height, Image image){
             this.x = x;
@@ -77,16 +82,16 @@ public class PacMan extends JPanel implements ActionListener, KeyListener {
     private int boardWidth = colCount * tileSize;
     private int boardHeight = rowCount * tileSize;
 
-    private Image wallImage;
-    private Image blueGhostImage;
-    private Image redGhostImage;
-    private Image orangeGhostImage;
-    private Image pinkGhostImage;
+    private final Image wallImage;
+    private final Image blueGhostImage;
+    private final Image redGhostImage;
+    private final Image orangeGhostImage;
+    private final Image pinkGhostImage;
 
-    private Image pacManUpImage;
-    private Image pacManDownImage;
-    private Image pacManRightImage;
-    private Image pacManLeftImage;
+    private final Image pacManUpImage;
+    private final Image pacManDownImage;
+    private final Image pacManRightImage;
+    private final Image pacManLeftImage;
 
     HashSet<Block> walls;
     HashSet<Block> foods;
@@ -120,7 +125,7 @@ public class PacMan extends JPanel implements ActionListener, KeyListener {
 
     //X = wall, O = skip, P = pac man, ' ' = food
     //Ghosts: b = blue, o = orange, p = pink, r = red
-    private String[] tileMap = {
+    private final String[] tileMap = {
             "XXXXXXXXXXXXXXXXXXX",
             "X        X        X",
             "X XX XXX X XXX XX X",
@@ -158,17 +163,19 @@ public class PacMan extends JPanel implements ActionListener, KeyListener {
                 if (tileMapChar == 'X') {
                     walls.add(new Block(x, y, tileSize, tileSize, wallImage));
                 }
-                else if (tileMapChar == 'p') {
-                    ghosts.add(new Block(x, y, tileSize, tileSize, pinkGhostImage));
-                }
-                else if (tileMapChar == 'o') {
-                    ghosts.add(new Block(x, y, tileSize, tileSize, orangeGhostImage));
-                }
-                else if (tileMapChar == 'r') {
-                    ghosts.add(new Block(x, y, tileSize, tileSize, redGhostImage));
-                }
-                else if (tileMapChar == 'b') {
-                    ghosts.add(new Block(x, y, tileSize, tileSize, blueGhostImage));
+                else if (tileMapChar == 'p' || tileMapChar == 'o' || tileMapChar == 'r' || tileMapChar == 'b') {
+                    Image ghostImg;
+                    if (tileMapChar == 'p') ghostImg = pinkGhostImage;
+                    else if (tileMapChar == 'o') ghostImg = orangeGhostImage;
+                    else if (tileMapChar == 'r') ghostImg = redGhostImage;
+                    else ghostImg = blueGhostImage;
+
+                    Block ghost = new Block(x, y, tileSize, tileSize, ghostImg);
+
+                    char startDir = directions[random.nextInt(4)];
+                    ghost.updateDirection(startDir);
+
+                    ghosts.add(ghost);
                 }
                 else if (tileMapChar == ' ') {
                     foods.add(new Block(x+14,y+14,4,4, null));
@@ -201,6 +208,7 @@ public class PacMan extends JPanel implements ActionListener, KeyListener {
     }
 
     public void move(){
+        // --- PacMan Movement ---
         pacMan.x += pacMan.velocityX;
         pacMan.y += pacMan.velocityY;
 
@@ -209,6 +217,22 @@ public class PacMan extends JPanel implements ActionListener, KeyListener {
                 pacMan.x -= pacMan.velocityX;
                 pacMan.y -= pacMan.velocityY;
                 break;
+            }
+        }
+        for (Block ghost : ghosts) {
+            if(ghost.y == tileSize*9 && ghost.direction != 'U' && ghost.direction != 'D'){
+                ghost.updateDirection('U');
+            }
+            ghost.x+=ghost.velocityX;
+            ghost.y+=ghost.velocityY;
+            for (Block wall : walls) {
+                if (collision(ghost, wall) || ghost.x <= 0 || ghost.x + ghost.width >= boardWidth || ghost.y <= 0 || ghost.y + ghost.height >= boardHeight) {
+                    ghost.x -= ghost.velocityX;
+                    ghost.y -= ghost.velocityY;
+                    char newDirection = directions[random.nextInt(4)];
+                    ghost.updateDirection(newDirection);
+                    break;
+                }
             }
         }
     }
@@ -246,6 +270,19 @@ public class PacMan extends JPanel implements ActionListener, KeyListener {
         }
         else if(e.getKeyCode() == KeyEvent.VK_DOWN){
             pacMan.updateDirection('D');
+        }
+
+        if(pacMan.direction == 'U'){
+            pacMan.image = pacManUpImage;
+        }
+        else if(pacMan.direction == 'D'){
+            pacMan.image = pacManDownImage;
+        }
+        else if(pacMan.direction == 'L'){
+            pacMan.image = pacManLeftImage;
+        }
+        else if(pacMan.direction == 'R'){
+            pacMan.image = pacManRightImage;
         }
     }
 }

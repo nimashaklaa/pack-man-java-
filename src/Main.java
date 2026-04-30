@@ -16,6 +16,7 @@ public class Main {
 
         PacMan pacManGame = new PacMan();
         frame.add(pacManGame);
+        pacManGame.requestFocus();
         frame.pack();
 
         frame.setVisible(true);

@@ -1,9 +1,13 @@
 import javax.swing.*;
 import java.awt.*;
+import java.awt.event.ActionEvent;
+import java.awt.event.ActionListener;
+import java.awt.event.KeyEvent;
+import java.awt.event.KeyListener;
 import java.util.HashSet;
 import java.util.Objects;
 
-public class PacMan extends JPanel {
+public class PacMan extends JPanel implements ActionListener, KeyListener {
 
     class Block{
         int x;
@@ -14,6 +18,9 @@ public class PacMan extends JPanel {
 
         int startX;
         int startY;
+        char direction = 'U';
+        int velocityX = 0;
+        int velocityY = 0;
 
         Block(int x, int y, int width, int height, Image image){
             this.x = x;
@@ -24,6 +31,45 @@ public class PacMan extends JPanel {
             this.startX = x;
             this.startY = y;
         }
+
+        void updateDirection(char direction){
+            char prevDirection = this.direction;
+            this.direction = direction;
+            updateVelocity();
+            this.x += velocityX;
+            this.y += velocityY;
+            for(Block wall : walls){
+                if(collision(this, wall)){
+                    this.x -= this.velocityX;
+                    this.y -= this.velocityY;
+                    this.direction = prevDirection;
+                    updateVelocity();
+                }
+            }
+
+        }
+
+        void updateVelocity(){
+            switch (direction){
+                case 'U':
+                    velocityY = -tileSize/4;
+                    velocityX = 0;
+                    break;
+                case 'D':
+                    velocityY = tileSize/4;
+                    velocityX = 0;
+                    break;
+                case 'L':
+                    velocityY = 0;
+                    velocityX = -tileSize/4;
+                    break;
+                case 'R':
+                    velocityY = 0;
+                    velocityX = tileSize/4;
+                    break;
+            }
+        }
+
     }
     private final int rowCount = 21;
     private final int colCount = 19;
@@ -47,10 +93,14 @@ public class PacMan extends JPanel {
     HashSet<Block> ghosts;
     Block pacMan;
 
+    Timer gameLoop;
+
 
     PacMan(){
         setPreferredSize(new Dimension(boardWidth, boardHeight));
         setBackground(Color.BLACK);
+        addKeyListener(this);
+        setFocusable(true);
 
         //load images
         wallImage = new ImageIcon(Objects.requireNonNull(getClass().getResource("wall.png"))).getImage();
@@ -64,6 +114,8 @@ public class PacMan extends JPanel {
         pacManLeftImage = new ImageIcon(Objects.requireNonNull(getClass().getResource("pacManLeft.png"))).getImage();
 
         loadMap();
+        gameLoop = new Timer(50, this);
+        gameLoop.start();
     }
 
     //X = wall, O = skip, P = pac man, ' ' = food
@@ -145,6 +197,55 @@ public class PacMan extends JPanel {
         g.setColor(Color.WHITE);
         for(Block food : foods){
             g.fillRect(food.x, food.y, food.width, food.height);
+        }
+    }
+
+    public void move(){
+        pacMan.x += pacMan.velocityX;
+        pacMan.y += pacMan.velocityY;
+
+        for (Block wall : walls) {
+            if (collision(pacMan, wall)) {
+                pacMan.x -= pacMan.velocityX;
+                pacMan.y -= pacMan.velocityY;
+                break;
+            }
+        }
+    }
+
+    public boolean collision(Block a, Block b){
+        return a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y;
+    }
+
+    @Override
+    public void actionPerformed(ActionEvent e) {
+        move();
+        repaint();
+    }
+
+    @Override
+    public void keyTyped(KeyEvent e) {
+
+    }
+
+    @Override
+    public void keyPressed(KeyEvent e) {
+
+    }
+
+    @Override
+    public void keyReleased(KeyEvent e) {
+        if(e.getKeyCode() == KeyEvent.VK_LEFT){
+            pacMan.updateDirection('L');
+        }
+        else if(e.getKeyCode() == KeyEvent.VK_RIGHT){
+            pacMan.updateDirection('R');
+        }
+        else if(e.getKeyCode() == KeyEvent.VK_UP){
+            pacMan.updateDirection('U');
+        }
+        else if(e.getKeyCode() == KeyEvent.VK_DOWN){
+            pacMan.updateDirection('D');
         }
     }
 }
